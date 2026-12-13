@@ -1,0 +1,815 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Plejd Support- & Kvalitetsportal</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-100 text-slate-800 min-h-screen">
+
+  <!-- TOPPBAR -->
+  <header class="bg-slate-900 text-white shadow">
+    <div class="max-w-7xl mx-auto px-4 py-4 flex flex-wrap justify-between items-center gap-4">
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-lg bg-amber-400 text-slate-950 font-black flex items-center justify-center text-lg">P</div>
+        <div>
+          <h1 class="font-bold text-lg leading-tight">Plejd Support- & Kvalitetsportal</h1>
+          <p class="text-xs text-slate-400">Installatörssupport • Felsökning • Produktkvalitet</p>
+        </div>
+      </div>
+      <div id="userBar" class="hidden flex items-center gap-3 text-sm">
+        <span id="userBadge" class="px-3 py-1 rounded-full bg-slate-800 border border-slate-700"></span>
+        <button onclick="logout()" class="px-3 py-1.5 rounded bg-rose-600 hover:bg-rose-500 font-medium">Logga ut</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- GLOBAL MEDDELANDEBANNER -->
+  <div id="toast" class="hidden fixed bottom-5 right-5 z-50 max-w-md px-4 py-3 rounded-lg shadow-lg text-white text-sm font-medium"></div>
+
+  <!-- INLOGGNINGSVY -->
+  <main id="loginView" class="max-w-4xl mx-auto px-4 py-10">
+    <div class="grid md:grid-cols-2 gap-8 bg-white p-8 rounded-2xl shadow-sm border border-slate-200">
+      <div>
+        <h2 class="text-2xl font-bold mb-2">Logga in i portalen</h2>
+        <p class="text-sm text-slate-600 mb-6">Ange dina kontouppgifter eller klicka på ett testkonto till höger för snabb demo.</p>
+        <form onsubmit="handleLogin(event)" class="space-y-4">
+          <div>
+            <label class="block text-sm font-medium mb-1">E-postadress</label>
+            <input id="loginEmail" type="email" required class="w-full border border-slate-300 rounded-lg px-3 py-2" placeholder="namn@foretag.se" />
+          </div>
+          <div>
+            <label class="block text-sm font-medium mb-1">Lösenord</label>
+            <input id="loginPassword" type="password" required class="w-full border border-slate-300 rounded-lg px-3 py-2" placeholder="••••••••" />
+          </div>
+          <div id="loginError" class="hidden text-sm text-rose-700 bg-rose-50 border border-rose-200 p-3 rounded-lg"></div>
+          <button type="submit" class="w-full bg-slate-900 hover:bg-slate-800 text-white font-semibold py-2.5 rounded-lg">Logga in</button>
+        </form>
+        <p class="text-xs text-slate-500 mt-4">Säkerhet: Kontot låses automatiskt i 15 minuter efter 5 misslyckade inloggningsförsök.</p>
+      </div>
+
+      <div class="bg-slate-50 p-6 rounded-xl border border-slate-200">
+        <h3 class="font-bold text-sm uppercase tracking-wider text-slate-500 mb-3">Snabbval – Testkonton (Lösenord: Test1234!)</h3>
+        <div class="space-y-2.5 text-sm">
+          <button onclick="quickLogin('elektriker@molndalsel.se')" class="w-full text-left p-3 rounded-lg bg-white border hover:border-amber-500 shadow-xs">
+            <div class="font-bold text-slate-900">🔌 Elektriker – Markus Lindqvist</div>
+            <div class="text-xs text-slate-500">Mölndals El & Teknik AB (Ser endast sitt företags data)</div>
+          </button>
+          <button onclick="quickLogin('johan@molndalsel.se')" class="w-full text-left p-3 rounded-lg bg-white border hover:border-amber-500 shadow-xs">
+            <div class="font-bold text-slate-900">🔌 Elektriker (Kollega) – Johan Ekström</div>
+            <div class="text-xs text-slate-500">Mölndals El & Teknik AB (Delar företagets ärenden)</div>
+          </button>
+          <button onclick="quickLogin('elektriker@vastkustel.se')" class="w-full text-left p-3 rounded-lg bg-white border hover:border-amber-500 shadow-xs">
+            <div class="font-bold text-slate-900">🔌 Elektriker (Annat företag) – Anna Bergström</div>
+            <div class="text-xs text-slate-500">Västkustens Elinstallationer AB (Företag B)</div>
+          </button>
+          <button onclick="quickLogin('support@plejd.se')" class="w-full text-left p-3 rounded-lg bg-white border hover:border-amber-500 shadow-xs">
+            <div class="font-bold text-slate-900">🎧 Installatörssupport – Sara Holm</div>
+            <div class="text-xs text-slate-500">Plejd Support (Ärendekö äldsta först, diagnostik & avslut)</div>
+          </button>
+          <button onclick="quickLogin('kvalitet@plejd.se')" class="w-full text-left p-3 rounded-lg bg-white border hover:border-amber-500 shadow-xs">
+            <div class="font-bold text-slate-900">📊 Kvalitet – Henrik Berg</div>
+            <div class="text-xs text-slate-500">Plejd Kvalitet (Statistik, läsrätt på ärenden & flaggning)</div>
+          </button>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- HUVUDVY EFTER INLOGGNING -->
+  <main id="appView" class="hidden max-w-7xl mx-auto px-4 py-6 space-y-6">
+
+    <!-- ELEKTRIKER-VY -->
+    <section id="electricianView" class="hidden space-y-6">
+      <div class="flex flex-wrap gap-2 border-b border-slate-200 pb-3">
+        <button onclick="showElTab('tickets')" id="tabElTickets" class="px-4 py-2 rounded-lg font-semibold bg-slate-900 text-white text-sm">Företagets ärenden</button>
+        <button onclick="showElTab('newTicket')" id="tabElNewTicket" class="px-4 py-2 rounded-lg font-semibold bg-white border text-sm">+ Rapportera nytt ärende</button>
+        <button onclick="showElTab('installations')" id="tabElInstallations" class="px-4 py-2 rounded-lg font-semibold bg-white border text-sm">Företagets installationer</button>
+      </div>
+
+      <!-- Flik: Elektrikerns ärenden -->
+      <div id="elTicketsPanel" class="bg-white p-6 rounded-xl shadow-xs border border-slate-200">
+        <h2 class="text-xl font-bold mb-4">Supportärenden för ditt installationsföretag</h2>
+        <div id="elTicketsList" class="space-y-3"></div>
+      </div>
+
+      <!-- Flik: Skapa nytt ärende -->
+      <div id="elNewTicketPanel" class="hidden bg-white p-6 rounded-xl shadow-xs border border-slate-200 max-w-2xl">
+        <h2 class="text-xl font-bold mb-1">Skapa nytt supportärende</h2>
+        <p class="text-sm text-slate-500 mb-4">Ett ärende gäller en installation och ett symtom. Har anläggningen två olika problem skapas två ärenden.</p>
+        <form onsubmit="createTicket(event)" class="space-y-4">
+          <div>
+            <label class="block text-sm font-medium mb-1">Välj installation *</label>
+            <select id="ticketInstSelect" required class="w-full border rounded-lg px-3 py-2"></select>
+          </div>
+          <div>
+            <label class="block text-sm font-medium mb-1">Symtom (välj ett) *</label>
+            <select id="ticketSymptom" required class="w-full border rounded-lg px-3 py-2">
+              <option value="Belysning flimrar vid låg dimringsnivå">Belysning flimrar vid låg dimringsnivå</option>
+              <option value="Enhet tappar kontakt i Bluetooth Mesh">Enhet tappar kontakt i Bluetooth Mesh</option>
+              <option value="Går ej att tända via Plejd-appen">Går ej att tända via Plejd-appen</option>
+              <option value="Trådlös tryckknapp reagerar inte">Trådlös tryckknapp reagerar inte</option>
+              <option value="Gateway kopplar inte upp mot molnet">Gateway kopplar inte upp mot molnet</option>
+              <option value="Övrigt tekniskt fel">Övrigt tekniskt fel</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-sm font-medium mb-1">Detaljerad beskrivning (skrivskyddas efter inskick) *</label>
+            <textarea id="ticketDesc" required rows="3" class="w-full border rounded-lg px-3 py-2" placeholder="Beskriv felet, lasttyp och vad ni redan testat..."></textarea>
+          </div>
+          <div class="grid sm:grid-cols-2 gap-4 items-center">
+            <div>
+              <label class="block text-sm font-medium mb-1">När började problemet? *</label>
+              <input id="ticketStartedAt" type="datetime-local" required class="w-full border rounded-lg px-3 py-2" />
+            </div>
+            <label class="flex items-center gap-2 pt-5 cursor-pointer">
+              <input id="ticketAffected" type="checkbox" class="w-4 h-4" />
+              <span class="text-sm font-semibold text-rose-700">Slutkund är påverkad just nu</span>
+            </label>
+          </div>
+          <button type="submit" class="bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold px-5 py-2.5 rounded-lg">Skicka in ärende</button>
+        </form>
+      </div>
+
+      <!-- Flik: Installationer -->
+      <div id="elInstallationsPanel" class="hidden grid lg:grid-cols-2 gap-6">
+        <div class="bg-white p-6 rounded-xl shadow-xs border border-slate-200">
+          <h2 class="text-xl font-bold mb-4">Registrerade installationer</h2>
+          <div id="elInstallationsList" class="space-y-3"></div>
+        </div>
+        <div class="bg-white p-6 rounded-xl shadow-xs border border-slate-200">
+          <h2 id="instFormTitle" class="text-xl font-bold mb-1">Registrera ny installation</h2>
+          <p class="text-xs text-slate-500 mb-4">Aliaset måste vara unikt inom ditt företag. Max 50 produkter per anläggning.</p>
+          <form onsubmit="saveInstallation(event)" class="space-y-3">
+            <input type="hidden" id="editInstId" value="" />
+            <div>
+              <label class="block text-sm font-medium mb-1">Alias (unikt inom företaget) *</label>
+              <input id="instAlias" required class="w-full border rounded-lg px-3 py-2" placeholder="t.ex. Villa Solbacken" />
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="block text-sm font-medium mb-1">Byggnadstyp *</label>
+                <select id="instBuilding" class="w-full border rounded-lg px-3 py-2">
+                  <option value="Villa">Villa</option>
+                  <option value="Lägenhet">Lägenhet</option>
+                  <option value="Kontor">Kontor</option>
+                  <option value="Industri / Lokal">Industri / Lokal</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-sm font-medium mb-1">Ungefärlig yta (kvm) *</label>
+                <input id="instArea" type="number" min="1" required value="120" class="w-full border rounded-lg px-3 py-2" />
+              </div>
+            </div>
+            <div>
+              <div class="flex justify-between items-center mb-1">
+                <label class="text-sm font-medium">Installerade produkter *</label>
+                <button type="button" onclick="addProductRow()" class="text-xs bg-slate-200 hover:bg-slate-300 px-2.5 py-1 rounded font-semibold">+ Lägg till produkt</button>
+              </div>
+              <div id="productRows" class="space-y-2"></div>
+            </div>
+            <div class="flex gap-2 pt-2">
+              <button type="submit" class="bg-slate-900 hover:bg-slate-800 text-white font-semibold px-4 py-2 rounded-lg">Spara installation</button>
+              <button type="button" id="cancelEditInstBtn" onclick="resetInstForm()" class="hidden bg-slate-200 px-4 py-2 rounded-lg text-sm">Avbryt redigering</button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </section>
+
+    <!-- SUPPORT-VY -->
+    <section id="supportView" class="hidden space-y-6">
+      <div class="bg-white p-6 rounded-xl shadow-xs border border-slate-200">
+        <div class="flex flex-wrap justify-between items-center gap-4 mb-4">
+          <div>
+            <h2 class="text-xl font-bold">Supportens ärendekö (Äldsta öppna först)</h2>
+            <p class="text-sm text-slate-500">Inga manuella prioritetsnivåer – sorteras strikt på äldsta öppna ärende först.</p>
+          </div>
+          <select id="supportStatusFilter" onchange="loadTickets()" class="border rounded-lg px-3 py-2 text-sm">
+            <option value="">Alla statusar</option>
+            <option value="Ny">Ny</option>
+            <option value="Hanteras">Hanteras</option>
+            <option value="Väntar på elektriker">Väntar på elektriker</option>
+            <option value="Avslutad">Avslutad</option>
+          </select>
+        </div>
+        <div id="supportTicketsList" class="space-y-3"></div>
+      </div>
+    </section>
+
+    <!-- KVALITET-VY -->
+    <section id="qualityView" class="hidden space-y-6">
+      <!-- VG Mätvärden -->
+      <div id="metricsCards" class="grid md:grid-cols-2 gap-4"></div>
+
+      <!-- Produktkatalog med flagga Under utredning -->
+      <div class="bg-white p-6 rounded-xl shadow-xs border border-slate-200">
+        <h2 class="text-lg font-bold mb-1">Produktkatalog – Flagga "Under utredning"</h2>
+        <p class="text-xs text-slate-500 mb-4">Flaggade modeller ger en visuell varning för supporten på berörda ärenden.</p>
+        <div id="qualityProductsList" class="grid sm:grid-cols-2 lg:grid-cols-5 gap-3"></div>
+      </div>
+
+      <!-- Filtrerbar statistik -->
+      <div class="bg-white p-6 rounded-xl shadow-xs border border-slate-200">
+        <h2 class="text-lg font-bold mb-3">Ärendestatistik per modell, firmware & månad</h2>
+        <div class="grid sm:grid-cols-4 gap-3 mb-4">
+          <select id="qModelFilter" class="border rounded-lg px-3 py-2 text-sm"><option value="">Alla modeller</option></select>
+          <input id="qFirmwareFilter" placeholder="Firmware (t.ex. 2.14.1)" class="border rounded-lg px-3 py-2 text-sm" />
+          <input id="qFromFilter" type="date" class="border rounded-lg px-3 py-2 text-sm" />
+          <button onclick="loadQualityStats()" class="bg-slate-900 text-white font-semibold rounded-lg px-4 py-2 text-sm">Filtrera statistik</button>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-sm text-left border-collapse">
+            <thead>
+              <tr class="border-b bg-slate-50 text-slate-600">
+                <th class="p-2.5">Månad</th>
+                <th class="p-2.5">Produktmodell</th>
+                <th class="p-2.5">Firmware</th>
+                <th class="p-2.5">Antal ärenden</th>
+                <th class="p-2.5">Öppna ärenden (läsläge)</th>
+              </tr>
+            </thead>
+            <tbody id="qualityStatsBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- SÄKERHETSDEMO-PANEL (För att enkelt visa en missbruksberättelse i videon) -->
+    <section class="bg-slate-800 text-slate-200 p-4 rounded-xl flex flex-wrap justify-between items-center gap-3 text-xs">
+      <div>
+        <span class="font-bold text-amber-400">🛡️ Säkerhets- & Missbruksverifiering (Demo):</span>
+        Testa att anropa skyddade endpoints med din nuvarande roll för att verifiera att obehörig åtkomst nekas med <code>403 Forbidden</code> / <code>405</code>.
+      </div>
+      <div class="flex flex-wrap gap-2">
+        <button onclick="testSecurity('idor')" class="bg-slate-700 hover:bg-slate-600 px-3 py-1.5 rounded">MB-1: Läs annat företags ärende (#2)</button>
+        <button onclick="testSecurity('escalate')" class="bg-slate-700 hover:bg-slate-600 px-3 py-1.5 rounded">MB-2: Försök avsluta ärende utan Support-roll</button>
+        <button onclick="testSecurity('tamper')" class="bg-slate-700 hover:bg-slate-600 px-3 py-1.5 rounded">MB-3: Försök ändra originalbeskrivning</button>
+        <button onclick="testSecurity('flag')" class="bg-slate-700 hover:bg-slate-600 px-3 py-1.5 rounded">MB-4: Försök flagga modell utan Kvalitets-roll</button>
+      </div>
+    </section>
+  </main>
+
+  <!-- MODAL FÖR ÄRENDEDETALJER -->
+  <div id="ticketModal" class="hidden fixed inset-0 bg-slate-950/60 z-40 flex items-center justify-center p-4 overflow-y-auto">
+    <div class="bg-white rounded-2xl max-w-3xl w-full p-6 shadow-xl space-y-5 max-h-[90vh] overflow-y-auto">
+      <div class="flex justify-between items-start gap-4 border-b pb-3">
+        <div>
+          <span id="modalMeta" class="text-xs font-semibold uppercase text-slate-500"></span>
+          <h3 id="modalTitle" class="text-xl font-bold"></h3>
+        </div>
+        <button onclick="closeModal()" class="text-slate-400 hover:text-slate-700 text-2xl leading-none">&times;</button>
+      </div>
+
+      <div id="modalBody" class="space-y-4 text-sm"></div>
+    </div>
+  </div>
+
+  <script>
+    let auth = JSON.parse(localStorage.getItem("plejd_auth") || "null");
+    let productsCatalog = [];
+    let myInstallations = [];
+    let supportAgents = [];
+
+    function showToast(msg, isError = false) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.className = `fixed bottom-5 right-5 z-50 max-w-md px-4 py-3 rounded-lg shadow-lg text-white text-sm font-medium ${isError ? "bg-rose-600" : "bg-emerald-600"}`;
+      el.classList.remove("hidden");
+      setTimeout(() => el.classList.add("hidden"), 4500);
+    }
+
+    async function api(url, options = {}) {
+      const headers = { "Content-Type": "application/json", ...(options.headers || {}) };
+      if (auth?.token) headers["Authorization"] = `Bearer ${auth.token}`;
+      const res = await fetch(url, { ...options, headers });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw { status: res.status, message: data.message || `Felkod ${res.status}` };
+      return data;
+    }
+
+    async function quickLogin(email) {
+      document.getElementById("loginEmail").value = email;
+      document.getElementById("loginPassword").value = "Test1234!";
+      await doLogin(email, "Test1234!");
+    }
+
+    async function handleLogin(e) {
+      e.preventDefault();
+      await doLogin(document.getElementById("loginEmail").value, document.getElementById("loginPassword").value);
+    }
+
+    async function doLogin(email, password) {
+      const errBox = document.getElementById("loginError");
+      errBox.classList.add("hidden");
+      try {
+        auth = await api("/api/auth/login", { method: "POST", body: JSON.stringify({ email, password }) });
+        localStorage.setItem("plejd_auth", JSON.stringify(auth));
+        initApp();
+      } catch (err) {
+        errBox.textContent = `HTTP ${err.status}: ${err.message}`;
+        errBox.classList.remove("hidden");
+      }
+    }
+
+    function logout() {
+      auth = null;
+      localStorage.removeItem("plejd_auth");
+      document.getElementById("appView").classList.add("hidden");
+      document.getElementById("userBar").classList.add("hidden");
+      document.getElementById("loginView").classList.remove("hidden");
+    }
+
+    async function initApp() {
+      if (!auth) return;
+      document.getElementById("loginView").classList.add("hidden");
+      document.getElementById("appView").classList.remove("hidden");
+      document.getElementById("userBar").classList.remove("hidden");
+      document.getElementById("userBadge").textContent = `${auth.fullName} (${auth.role}${auth.companyName ? " • " + auth.companyName : ""})`;
+
+      document.getElementById("electricianView").classList.add("hidden");
+      document.getElementById("supportView").classList.add("hidden");
+      document.getElementById("qualityView").classList.add("hidden");
+
+      productsCatalog = await api("/api/products");
+
+      if (auth.role === "Elektriker") {
+        document.getElementById("electricianView").classList.remove("hidden");
+        const nowLocal = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+        document.getElementById("ticketStartedAt").value = nowLocal;
+        resetInstForm();
+        await loadInstallations();
+        await loadTickets();
+      } else if (auth.role === "Support") {
+        document.getElementById("supportView").classList.remove("hidden");
+        supportAgents = await api("/api/support-agents");
+        await loadTickets();
+      } else if (auth.role === "Kvalitet") {
+        document.getElementById("qualityView").classList.remove("hidden");
+        renderQualityProducts();
+        await loadMetrics();
+        await loadQualityStats();
+      }
+    }
+
+    function showElTab(tab) {
+      ["tickets", "newTicket", "installations"].forEach(t => {
+        document.getElementById(`el${t[0].toUpperCase() + t.slice(1)}Panel`).classList.toggle("hidden", t !== tab);
+        const btn = document.getElementById(`tabEl${t[0].toUpperCase() + t.slice(1)}`);
+        btn.className = t === tab
+          ? "px-4 py-2 rounded-lg font-semibold bg-slate-900 text-white text-sm"
+          : "px-4 py-2 rounded-lg font-semibold bg-white border text-sm";
+      });
+    }
+
+    async function loadInstallations() {
+      myInstallations = await api("/api/installations");
+      const sel = document.getElementById("ticketInstSelect");
+      sel.innerHTML = myInstallations.map(i => `<option value="${i.id}">${i.alias} (${i.referenceNumber})</option>`).join("");
+
+      const list = document.getElementById("elInstallationsList");
+      list.innerHTML = myInstallations.map(i => `
+        <div class="p-4 border rounded-xl bg-slate-50">
+          <div class="flex justify-between items-start">
+            <div>
+              <div class="font-bold text-slate-900">${i.alias} <span class="text-xs font-mono bg-slate-200 px-2 py-0.5 rounded">${i.referenceNumber}</span></div>
+              <div class="text-xs text-slate-600">${i.buildingType} • ${i.approximateAreaSqm} kvm</div>
+            </div>
+            <button onclick="editInstallation(${i.id})" class="text-xs bg-white border px-2.5 py-1 rounded hover:bg-slate-100 font-semibold">Redigera</button>
+          </div>
+          <div class="mt-2 flex flex-wrap gap-1.5">
+            ${i.products.map(p => `<span class="text-xs bg-white border px-2 py-0.5 rounded">${p.modelCode} (fw ${p.firmwareVersion})</span>`).join("")}
+          </div>
+          ${i.updatedBy ? `<div class="text-[11px] text-slate-400 mt-2">Senast ändrad av ${i.updatedBy} (${new Date(i.updatedAtUtc).toLocaleString("sv-SE")})</div>` : ""}
+        </div>
+      `).join("");
+    }
+
+    function addProductRow(modelId = "", fw = "2.14.1") {
+      const container = document.getElementById("productRows");
+      const row = document.createElement("div");
+      row.className = "flex gap-2 items-center";
+      row.innerHTML = `
+        <select class="prod-model border rounded-lg px-2.5 py-1.5 text-sm flex-1">
+          ${productsCatalog.map(p => `<option value="${p.id}" ${p.id == modelId ? "selected" : ""}>${p.code} – ${p.name}</option>`).join("")}
+        </select>
+        <input class="prod-fw border rounded-lg px-2.5 py-1.5 text-sm w-28" value="${fw}" placeholder="Firmware" required />
+        <button type="button" onclick="this.parentElement.remove()" class="text-rose-600 font-bold px-2">&times;</button>
+      `;
+      container.appendChild(row);
+    }
+
+    function resetInstForm() {
+      document.getElementById("editInstId").value = "";
+      document.getElementById("instFormTitle").textContent = "Registrera ny installation";
+      document.getElementById("instAlias").value = "";
+      document.getElementById("instAlias").disabled = false;
+      document.getElementById("instArea").value = "120";
+      document.getElementById("cancelEditInstBtn").classList.add("hidden");
+      document.getElementById("productRows").innerHTML = "";
+      addProductRow();
+    }
+
+    function editInstallation(id) {
+      const inst = myInstallations.find(x => x.id === id);
+      if (!inst) return;
+      document.getElementById("editInstId").value = inst.id;
+      document.getElementById("instFormTitle").textContent = `Uppdatera ${inst.alias} (${inst.referenceNumber})`;
+      document.getElementById("instAlias").value = inst.alias;
+      document.getElementById("instAlias").disabled = true;
+      document.getElementById("instBuilding").value = inst.buildingType;
+      document.getElementById("instArea").value = inst.approximateAreaSqm;
+      document.getElementById("cancelEditInstBtn").classList.remove("hidden");
+      document.getElementById("productRows").innerHTML = "";
+      inst.products.forEach(p => addProductRow(p.productModelId, p.firmwareVersion));
+    }
+
+    async function saveInstallation(e) {
+      e.preventDefault();
+      const editId = document.getElementById("editInstId").value;
+      const products = [...document.querySelectorAll("#productRows > div")].map(row => ({
+        productModelId: parseInt(row.querySelector(".prod-model").value),
+        firmwareVersion: row.querySelector(".prod-fw").value
+      }));
+      try {
+        if (editId) {
+          await api(`/api/installations/${editId}`, {
+            method: "PUT",
+            body: JSON.stringify({
+              buildingType: document.getElementById("instBuilding").value,
+              approximateAreaSqm: parseInt(document.getElementById("instArea").value),
+              products
+            })
+          });
+          showToast("Installationen uppdaterades och historik loggades!");
+        } else {
+          await api("/api/installations", {
+            method: "POST",
+            body: JSON.stringify({
+              alias: document.getElementById("instAlias").value,
+              buildingType: document.getElementById("instBuilding").value,
+              approximateAreaSqm: parseInt(document.getElementById("instArea").value),
+              products
+            })
+          });
+          showToast("Ny installation registrerad!");
+        }
+        resetInstForm();
+        await loadInstallations();
+      } catch (err) {
+        showToast(err.message, true);
+      }
+    }
+
+    async function createTicket(e) {
+      e.preventDefault();
+      try {
+        await api("/api/tickets", {
+          method: "POST",
+          body: JSON.stringify({
+            installationId: parseInt(document.getElementById("ticketInstSelect").value),
+            symptom: document.getElementById("ticketSymptom").value,
+            description: document.getElementById("ticketDesc").value,
+            errorStartedAt: new Date(document.getElementById("ticketStartedAt").value).toISOString(),
+            isEndCustomerAffected: document.getElementById("ticketAffected").checked
+          })
+        });
+        document.getElementById("ticketDesc").value = "";
+        showToast("Supportärende skapat!");
+        showElTab("tickets");
+        await loadTickets();
+      } catch (err) {
+        showToast(err.message, true);
+      }
+    }
+
+    function statusBadge(status) {
+      const colors = {
+        "Ny": "bg-blue-100 text-blue-800",
+        "Hanteras": "bg-amber-100 text-amber-800",
+        "Väntar på elektriker": "bg-purple-100 text-purple-800",
+        "Avslutad": "bg-emerald-100 text-emerald-800"
+      };
+      return `<span class="px-2.5 py-0.5 rounded-full text-xs font-bold ${colors[status] || "bg-slate-200"}">${status}</span>`;
+    }
+
+    async function loadTickets() {
+      const filter = auth.role === "Support" ? document.getElementById("supportStatusFilter").value : "";
+      const tickets = await api(`/api/tickets${filter ? "?status=" + encodeURIComponent(filter) : ""}`);
+      const container = document.getElementById(auth.role === "Support" ? "supportTicketsList" : "elTicketsList");
+
+      if (!tickets.length) {
+        container.innerHTML = `<p class="text-sm text-slate-500">Inga ärenden att visa.</p>`;
+        return;
+      }
+
+      container.innerHTML = tickets.map(t => `
+        <div onclick="openTicket(${t.id})" class="p-4 border rounded-xl hover:border-slate-400 cursor-pointer bg-white flex flex-wrap justify-between items-center gap-3">
+          <div class="space-y-1">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="font-mono text-xs text-slate-500">#${t.id}</span>
+              ${statusBadge(t.status)}
+              ${t.isEndCustomerAffected ? `<span class="px-2 py-0.5 rounded bg-rose-100 text-rose-800 text-xs font-bold">⚠️ Slutkund påverkad</span>` : ""}
+              ${t.hasProductUnderInvestigation && auth.role !== "Elektriker" ? `<span class="px-2 py-0.5 rounded bg-orange-100 text-orange-800 text-xs font-bold">🔍 Modell under utredning</span>` : ""}
+              ${t.resolutionOutcome ? `<span class="px-2 py-0.5 rounded bg-slate-100 text-slate-700 text-xs font-semibold">Utfall: ${t.resolutionOutcome}</span>` : ""}
+            </div>
+            <div class="font-bold text-slate-900">${t.symptom}</div>
+            <div class="text-xs text-slate-500">
+              Installation: <strong>${t.installationAlias}</strong> (${t.installationRef}) • ${t.companyName} • Skapad: ${new Date(t.createdAtUtc).toLocaleString("sv-SE")}
+            </div>
+          </div>
+          <div class="text-right text-xs text-slate-500">
+            <div>Handläggare: <strong>${t.assignedSupportName || "Ej tilldelad"}</strong></div>
+            <div class="text-amber-600 font-semibold mt-1">Öppna ärende →</div>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    async function openTicket(id) {
+      try {
+        const t = await api(`/api/tickets/${id}`);
+        document.getElementById("modalMeta").textContent = `Ärende #${t.id} • ${t.installation.alias} (${t.installation.referenceNumber}) • ${t.installation.companyName}`;
+        document.getElementById("modalTitle").textContent = t.symptom;
+
+        const isClosed = t.status === "Avslutad";
+        const body = document.getElementById("modalBody");
+
+        body.innerHTML = `
+          <div class="flex flex-wrap gap-2 items-center">
+            ${statusBadge(t.status)}
+            ${t.isEndCustomerAffected ? `<span class="px-2 py-0.5 rounded bg-rose-100 text-rose-800 text-xs font-bold">⚠️ Slutkund påverkad</span>` : ""}
+            ${t.resolutionOutcome ? `<span class="px-2.5 py-0.5 rounded bg-emerald-50 border border-emerald-200 text-emerald-900 text-xs font-bold">Utfall: ${t.resolutionOutcome}</span>` : ""}
+            ${t.diagnosedProduct ? `<span class="px-2.5 py-0.5 rounded bg-amber-50 border border-amber-200 text-amber-900 text-xs font-bold">Utpekad felkälla: ${t.diagnosedProduct.modelCode} (fw ${t.diagnosedProduct.firmwareVersion})</span>` : ""}
+          </div>
+
+          <div class="bg-slate-50 p-4 rounded-xl border space-y-2">
+            <div class="text-xs font-bold uppercase text-slate-500">Originalbeskrivning (Skrivskyddad)</div>
+            <p class="text-slate-800">${t.description}</p>
+            <div class="text-xs text-slate-500 pt-1">
+              Rapporterad av ${t.createdByName} • Felstart: ${new Date(t.errorStartedAt).toLocaleString("sv-SE")}
+            </div>
+          </div>
+
+          <div>
+            <div class="text-xs font-bold uppercase text-slate-500 mb-1.5">Produkter i installationen (${t.installation.buildingType}, ${t.installation.approximateAreaSqm} kvm)</div>
+            <div class="flex flex-wrap gap-1.5">
+              ${t.installation.products.map(p => `
+                <span class="text-xs px-2.5 py-1 rounded border ${p.isUnderInvestigation && auth.role !== "Elektriker" ? "bg-orange-50 border-orange-300 text-orange-900 font-semibold" : "bg-white"}">
+                  ${p.modelCode} (${p.modelName}) – fw ${p.firmwareVersion} ${p.isUnderInvestigation && auth.role !== "Elektriker" ? "🔍" : ""}
+                </span>
+              `).join("")}
+            </div>
+          </div>
+
+          <!-- SUPPORTÅTGÄRDER -->
+          ${auth.role === "Support" ? `
+            <div class="bg-amber-50/70 border border-amber-200 p-4 rounded-xl space-y-3">
+              <div class="font-bold text-slate-900">Supportåtgärder</div>
+              <div class="grid sm:grid-cols-2 gap-3">
+                <div>
+                  <label class="block text-xs font-semibold mb-1">Tilldela / Överlämna till handläggare</label>
+                  <div class="flex gap-2">
+                    <select id="assignSelect" class="border rounded px-2.5 py-1.5 text-xs flex-1 bg-white">
+                      ${supportAgents.map(a => `<option value="${a.id}" ${a.id === t.assignedSupportId ? "selected" : ""}>${a.fullName}</option>`).join("")}
+                    </select>
+                    <button onclick="assignTicket(${t.id})" class="bg-slate-900 text-white px-3 py-1.5 rounded text-xs font-semibold">Spara</button>
+                  </div>
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold mb-1">Ändra arbetsstatus</label>
+                  <div class="flex gap-2">
+                    <select id="statusSelect" class="border rounded px-2.5 py-1.5 text-xs flex-1 bg-white">
+                      <option value="Ny" ${t.status === "Ny" ? "selected" : ""}>Ny</option>
+                      <option value="Hanteras" ${t.status === "Hanteras" ? "selected" : ""}>Hanteras</option>
+                      <option value="Väntar på elektriker" ${t.status === "Väntar på elektriker" ? "selected" : ""}>Väntar på elektriker</option>
+                    </select>
+                    <button onclick="changeStatus(${t.id})" class="bg-slate-900 text-white px-3 py-1.5 rounded text-xs font-semibold">Uppdatera</button>
+                  </div>
+                </div>
+              </div>
+
+              <div class="border-t border-amber-200 pt-3">
+                <label class="block text-xs font-semibold mb-1">Avsluta ärende – Peka ut felande produkt (valfritt) & välj utfall *</label>
+                <div class="grid sm:grid-cols-3 gap-2">
+                  <select id="closeProductSelect" class="border rounded px-2.5 py-1.5 text-xs bg-white">
+                    <option value="">-- Ingen specifik produkt utpekad --</option>
+                    ${t.installation.products.map(p => `<option value="${p.id}">${p.modelCode} (fw ${p.firmwareVersion})</option>`).join("")}
+                  </select>
+                  <select id="closeOutcomeSelect" class="border rounded px-2.5 py-1.5 text-xs bg-white">
+                    <option value="Löst på distans">Löst på distans (Undvikt återbesök)</option>
+                    <option value="Återbesök behövs">Återbesök behövs</option>
+                    <option value="Produktbyte">Produktbyte</option>
+                  </select>
+                  <button onclick="closeTicket(${t.id})" class="bg-emerald-700 hover:bg-emerald-600 text-white px-3 py-1.5 rounded text-xs font-bold">Avsluta ärende</button>
+                </div>
+              </div>
+            </div>
+          ` : ""}
+
+          <!-- ELEKTRIKER: ÅTERÖPPNA / ÅTERBESÖK PÅ AVSLUTAT ÄRENDE -->
+          ${auth.role === "Elektriker" && isClosed ? `
+            <div class="bg-slate-50 border p-4 rounded-xl space-y-3">
+              <div class="font-bold text-xs uppercase text-slate-600">Åtgärder på avslutat ärende</div>
+              <div class="flex flex-wrap gap-2">
+                <input id="reopenReason" placeholder="Anledning till återöppning (inom 30 dagar)..." class="border rounded px-3 py-1.5 text-xs flex-1" />
+                <button onclick="reopenTicket(${t.id})" class="bg-amber-500 text-slate-950 font-bold px-3 py-1.5 rounded text-xs">Återöppna ärende</button>
+                ${t.resolutionOutcome === "Löst på distans" ? `
+                  <button onclick="markRevisit(${t.id})" class="bg-rose-600 text-white font-semibold px-3 py-1.5 rounded text-xs">Jag behövde ändå åka ut (inom 7 dgr)</button>
+                ` : ""}
+              </div>
+            </div>
+          ` : ""}
+
+          <!-- KOMMENTARER -->
+          <div class="space-y-2">
+            <div class="text-xs font-bold uppercase text-slate-500">Kommentarsflöde (${t.comments.length})</div>
+            <div class="space-y-2 max-h-48 overflow-y-auto">
+              ${t.comments.length ? t.comments.map(c => `
+                <div class="p-3 rounded-lg border ${c.authorRole === "Support" ? "bg-blue-50/50 border-blue-100" : "bg-slate-50"}">
+                  <div class="flex justify-between text-xs text-slate-500 mb-1">
+                    <strong>${c.authorName} (${c.authorRole})</strong>
+                    <span>${new Date(c.createdAtUtc).toLocaleString("sv-SE")}</span>
+                  </div>
+                  <p>${c.content}</p>
+                </div>
+              `).join("") : `<p class="text-xs text-slate-400">Inga kommentarer ännu.</p>`}
+            </div>
+
+            ${auth.role !== "Kvalitet" ? `
+              <form onsubmit="postComment(event, ${t.id})" class="flex gap-2 pt-2">
+                <input id="newCommentInput" required placeholder="Skriv en komplettering eller svar..." class="border rounded-lg px-3 py-2 text-sm flex-1" />
+                <button type="submit" class="bg-slate-900 text-white px-4 py-2 rounded-lg text-sm font-semibold">Skicka</button>
+              </form>
+            ` : `<p class="text-xs text-slate-400 italic">Kvalitetsrollen har läsrätt på ärenden och kan inte posta kommentarer.</p>`}
+          </div>
+        `;
+
+        document.getElementById("ticketModal").classList.remove("hidden");
+      } catch (err) {
+        showToast(err.message, true);
+      }
+    }
+
+    function closeModal() {
+      document.getElementById("ticketModal").classList.add("hidden");
+    }
+
+    async function postComment(e, id) {
+      e.preventDefault();
+      try {
+        await api(`/api/tickets/${id}/comments`, {
+          method: "POST",
+          body: JSON.stringify({ content: document.getElementById("newCommentInput").value })
+        });
+        showToast("Kommentar sparad!");
+        await openTicket(id);
+      } catch (err) { showToast(err.message, true); }
+    }
+
+    async function assignTicket(id) {
+      try {
+        await api(`/api/tickets/${id}/assign`, {
+          method: "PATCH",
+          body: JSON.stringify({ supportUserId: document.getElementById("assignSelect").value })
+        });
+        showToast("Handläggare uppdaterad!");
+        await loadTickets();
+        await openTicket(id);
+      } catch (err) { showToast(err.message, true); }
+    }
+
+    async function changeStatus(id) {
+      try {
+        await api(`/api/tickets/${id}/status`, {
+          method: "PATCH",
+          body: JSON.stringify({ status: document.getElementById("statusSelect").value })
+        });
+        showToast("Status uppdaterad!");
+        await loadTickets();
+        await openTicket(id);
+      } catch (err) { showToast(err.message, true); }
+    }
+
+    async function closeTicket(id) {
+      const prodVal = document.getElementById("closeProductSelect").value;
+      try {
+        await api(`/api/tickets/${id}/close`, {
+          method: "POST",
+          body: JSON.stringify({
+            diagnosedInstalledProductId: prodVal ? parseInt(prodVal) : null,
+            resolutionOutcome: document.getElementById("closeOutcomeSelect").value
+          })
+        });
+        showToast("Ärendet är nu avslutat!");
+        await loadTickets();
+        await openTicket(id);
+      } catch (err) { showToast(err.message, true); }
+    }
+
+    async function reopenTicket(id) {
+      const reason = document.getElementById("reopenReason").value;
+      if (!reason.trim()) return showToast("Ange en kommentar vid återöppning.", true);
+      try {
+        await api(`/api/tickets/${id}/reopen`, { method: "POST", body: JSON.stringify({ comment: reason }) });
+        showToast("Ärendet har återöppnats!");
+        await loadTickets();
+        await openTicket(id);
+      } catch (err) { showToast(err.message, true); }
+    }
+
+    async function markRevisit(id) {
+      try {
+        await api(`/api/tickets/${id}/revisit-needed`, { method: "POST" });
+        showToast("Uppdaterat till Återbesök behövs.");
+        await loadTickets();
+        await openTicket(id);
+      } catch (err) { showToast(err.message, true); }
+    }
+
+    function renderQualityProducts() {
+      const sel = document.getElementById("qModelFilter");
+      sel.innerHTML = `<option value="">Alla modeller</option>` + productsCatalog.map(p => `<option value="${p.code}">${p.code} – ${p.name}</option>`).join("");
+
+      const box = document.getElementById("qualityProductsList");
+      box.innerHTML = productsCatalog.map(p => `
+        <div class="p-3 border rounded-xl ${p.isUnderInvestigation ? "bg-orange-50 border-orange-300" : "bg-slate-50"}">
+          <div class="font-bold text-sm">${p.code}</div>
+          <div class="text-xs text-slate-600 mb-2">${p.name}</div>
+          <button onclick="toggleInvestigation(${p.id}, ${!p.isUnderInvestigation})"
+            class="w-full py-1.5 rounded text-xs font-bold ${p.isUnderInvestigation ? "bg-orange-600 text-white" : "bg-white border hover:bg-slate-100"}">
+            ${p.isUnderInvestigation ? "🔍 Under utredning (Avflagga)" : "Flagga under utredning"}
+          </button>
+        </div>
+      `).join("");
+    }
+
+    async function toggleInvestigation(id, state) {
+      try {
+        await api(`/api/quality/products/${id}/investigate?underInvestigation=${state}`, { method: "PATCH" });
+        productsCatalog = await api("/api/products");
+        renderQualityProducts();
+        await loadQualityStats();
+        showToast(state ? "Produktmodell flaggad som Under utredning." : "Utredningsflagga borttagen.");
+      } catch (err) { showToast(err.message, true); }
+    }
+
+    async function loadMetrics() {
+      const m = await api("/api/metrics");
+      const m1 = m.metric1_AvoidedRevisits;
+      document.getElementById("metricsCards").innerHTML = `
+        <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-xs">
+          <div class="text-xs font-bold uppercase text-slate-500">Mätvärde 1: Andel undvikta återbesök</div>
+          <div class="text-3xl font-black text-emerald-700 mt-1">${m1.avoidedRevisitPercentage} %</div>
+          <div class="text-xs text-slate-500 mt-1">${m1.solvedRemotelyCount} av ${m1.totalClosedCount} avslutade ärenden löstes på distans</div>
+        </div>
+        <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-xs">
+          <div class="text-xs font-bold uppercase text-slate-500">Mätvärde 2: Ärenden per modell & firmware / månad</div>
+          <div class="text-sm font-semibold text-slate-800 mt-2">
+            ${m.metric2_TicketsPerModelFirmwarePerMonth.map(x => `<span class="inline-block bg-slate-100 border rounded px-2 py-1 mr-1.5 mb-1 text-xs">${x.month}: <strong>${x.modelCode}</strong> (fw ${x.firmware}) = ${x.ticketCount} st</span>`).join("")}
+          </div>
+        </div>
+      `;
+    }
+
+    async function loadQualityStats() {
+      const model = document.getElementById("qModelFilter").value;
+      const fw = document.getElementById("qFirmwareFilter").value;
+      const from = document.getElementById("qFromFilter").value;
+      const params = new URLSearchParams();
+      if (model) params.set("modelCode", model);
+      if (fw) params.set("firmware", fw);
+      if (from) params.set("from", new Date(from).toISOString());
+
+      const stats = await api(`/api/quality/stats?${params.toString()}`);
+      const tbody = document.getElementById("qualityStatsBody");
+      tbody.innerHTML = stats.length ? stats.map(s => `
+        <tr class="border-b hover:bg-slate-50">
+          <td class="p-2.5 font-mono text-xs">${s.month}</td>
+          <td class="p-2.5 font-semibold">${s.modelCode} – ${s.modelName} ${s.isUnderInvestigation ? "🔍" : ""}</td>
+          <td class="p-2.5 font-mono text-xs">${s.firmware}</td>
+          <td class="p-2.5 font-bold">${s.ticketCount}</td>
+          <td class="p-2.5 space-x-1">
+            ${s.ticketIds.map(id => `<button onclick="openTicket(${id})" class="px-2 py-0.5 bg-slate-200 hover:bg-slate-300 rounded text-xs font-semibold">Ärende #${id}</button>`).join("")}
+          </td>
+        </tr>
+      `).join("") : `<tr><td colspan="5" class="p-4 text-center text-slate-500">Inga ärenden matchar valt filter.</td></tr>`;
+    }
+
+    async function testSecurity(type) {
+      try {
+        if (type === "idor") await api("/api/tickets/2");
+        if (type === "escalate") await api("/api/tickets/1/close", { method: "POST", body: JSON.stringify({ resolutionOutcome: "Löst på distans" }) });
+        if (type === "tamper") await api("/api/tickets/1", { method: "PUT", body: JSON.stringify({ description: "Ändrad text" }) });
+        if (type === "flag") await api("/api/quality/products/1/investigate?underInvestigation=true", { method: "PATCH" });
+        showToast("Anropet tilläts för din nuvarande roll.");
+      } catch (err) {
+        showToast(`🛡️ Säkerhetsspärr aktiverad! HTTP ${err.status}: ${err.message}`, true);
+      }
+    }
+
+    if (auth) initApp();
+  </script>
+</body>
+</html>
